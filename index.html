@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="DompetKita: catat pemasukan dan pengeluaran, pantau saldo tiap dompet, dan tahu ke mana uangmu pergi.">
+<title>DompetKita - Tahu ke mana uangmu pergi</title>
+<script>try{var t=(localStorage.getItem('dompetkita_theme')||'').replace(/[^a-z]/g,'');document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f5132">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">💳</div><div><h1>DompetKita</h1><p>Tahu ke mana uangmu pergi</p></div></div>
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" aria-label="Ganti tema">🌙</button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Pengaturan">⚙️</button>
+    <span class="pill" id="userPill">Halo!</span>
+  </div>
+</header>
+
+<!-- Modal Pengaturan -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Pengaturan">
+    <div class="modal-header">
+      <h2>Pengaturan</h2>
+      <button class="icon-btn" id="closeSettings" aria-label="Tutup pengaturan">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="card">
+        <h3>Profil & Nama</h3>
+        <div class="field">
+          <div class="budget-edit">
+            <input type="text" id="nameInput" placeholder="Nama panggilan" maxlength="20">
+            <button class="btn-small solid" id="saveName">Simpan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Dompet & Saldo Awal</h3>
+        <div id="walletEdit"></div>
+        <div class="chips">
+          <button class="btn-small solid" id="addWallet">+ Dompet</button>
+          <button class="btn-small" id="saveWallets">Simpan Dompet</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Kategori Pengeluaran</h3>
+        <div id="catExpenseEdit" class="chips edit-chips"></div>
+        <div class="budget-edit">
+          <input type="text" id="newCatExpense" placeholder="Tambah kategori baru" maxlength="20">
+          <button class="btn-small solid" id="addCatExpense">+</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Anggaran per Kategori</h3>
+        <p class="hint">Isi batas bulanan tiap kategori pengeluaran. Kosongkan jika tidak ingin dibatasi.</p>
+        <div id="catBudgetEdit"></div>
+        <button class="btn-small" id="saveCatBudgets">Simpan anggaran</button>
+      </div>
+
+      <div class="card">
+        <h3>Kategori Pemasukan</h3>
+        <div id="catIncomeEdit" class="chips edit-chips"></div>
+        <div class="budget-edit">
+          <input type="text" id="newCatIncome" placeholder="Tambah kategori baru" maxlength="20">
+          <button class="btn-small solid" id="addCatIncome">+</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Data & Cadangan</h3>
+        <p class="hint">Simpan cadangan secara berkala agar data tidak hilang.</p>
+        <div class="chips">
+          <button class="btn-small solid" id="exportJson">Cadangkan (JSON)</button>
+          <button class="btn-small solid" id="exportCsv">Unduh CSV</button>
+          <button class="btn-small solid" id="importBtn">Pulihkan JSON</button>
+        </div>
+        <hr class="divider">
+        <div class="chips">
+          <button class="btn-small solid danger" id="clearTx">Hapus Transaksi</button>
+          <button class="btn-small solid danger" id="resetAll">Reset Total App</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="month-nav" id="monthNav">
+    <button class="icon-btn" id="prevMonth" aria-label="Bulan sebelumnya">◀</button>
+    <strong id="monthLabel"></strong>
+    <button class="icon-btn" id="nextMonth" aria-label="Bulan berikutnya">▶</button>
+  </div>
+
+  <section class="tab active" id="tabHome">
+    <div class="card onboard" id="onboard" hidden>
+      <h2>Selamat datang di DompetKita</h2>
+      <p class="hint">Atur dua hal ini dulu agar ringkasanmu akurat. Bisa diubah kapan saja.</p>
+      <div class="field"><label for="obName">Nama panggilan</label><input type="text" id="obName" maxlength="20" placeholder="Contoh: Aditya"></div>
+      <div class="field"><label for="obBudget">Batas pengeluaran per bulan (Rp)</label><input type="text" inputmode="numeric" id="obBudget" placeholder="Contoh: 1.500.000"></div>
+      <button class="btn-primary" id="obSave">Mulai mencatat</button>
+      <button class="btn-ghost" id="obSkip">Lewati dulu</button>
+    </div>
+    <div class="card install" id="installCard" hidden>
+      <h2>Pasang DompetKita</h2>
+      <p class="hint" id="installText"></p>
+      <button class="btn-primary" id="installBtn">Pasang aplikasi</button>
+      <button class="btn-ghost" id="installDismiss">Nanti saja</button>
+    </div>
+    <div id="backupNote"></div>
+    <div id="banner"></div>
+    <div class="card hero">
+      <span class="hero-label">Sisa uang seluruhnya</span>
+      <div class="hero-amount" id="totalBalance">Rp 0</div>
+      <p class="hero-note" id="heroNote"></p>
+      <div class="budget">
+        <div class="budget-row"><span>Limit bulanan: <strong id="budgetValue"></strong></span><span id="budgetPercent">0%</span></div>
+        <div class="bar"><div class="bar-fill" id="budgetFill"></div></div>
+        <div class="budget-edit">
+          <input type="text" inputmode="numeric" id="budgetInput" placeholder="Ubah limit (Rp)" aria-label="Limit bulanan">
+          <button class="btn-small" id="saveBudget">Simpan limit</button>
+        </div>
+      </div>
+      <div class="flow">
+        <div><span>Pemasukan bulan ini</span><strong id="totalIncome">Rp 0</strong></div>
+        <div><span>Pengeluaran bulan ini</span><strong id="totalExpense">Rp 0</strong></div>
+      </div>
+      <p class="hero-note saving-note" id="savingNote" hidden></p>
+    </div>
+    <div class="card"><h2>Saldo per dompet</h2><div id="walletBal"></div></div>
+    <div class="card"><h2>Kondisi bulan ini</h2><div id="insight" class="insight"></div></div>
+    <div class="card">
+      <h2>Tren 6 Bulan Terakhir</h2>
+      <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Uangmu habis ke mana?</h2>
+      <div class="chart-container pie">
+        <canvas id="pieChart"></canvas>
+      </div>
+      <div id="breakdown"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tabAdd">
+    <div class="card">
+      <h2 id="formTitle">Catat transaksi</h2>
+      <p class="hint">Pintasan cepat (isi kategori dan nominal otomatis):</p>
+      <div class="chips" id="presets"></div>
+      <div class="seg" role="group" aria-label="Tipe transaksi">
+        <button class="seg-btn active" data-type="expense" id="segExpense">Pengeluaran</button>
+        <button class="seg-btn" data-type="income" id="segIncome">Pemasukan</button>
+      </div>
+      <div class="field"><label for="txAmount">Nominal (Rp)</label><input type="text" inputmode="numeric" id="txAmount" placeholder="Contoh: 25.000" autocomplete="off"></div>
+      <div class="field"><label for="txCategory">Kategori</label><select id="txCategory"></select></div>
+      <div class="field"><label for="txWallet">Dompet</label><select id="txWallet"></select></div>
+      <div class="field"><label for="txDate">Tanggal</label><input type="date" id="txDate"></div>
+      <div class="field"><label for="txDesc">Catatan (opsional)</label><input type="text" id="txDesc" placeholder="Contoh: makan siang warteg" maxlength="80"></div>
+      <p class="error" id="formError" role="alert"></p>
+      <button class="btn-primary" id="saveTx">Simpan transaksi</button>
+      <button class="btn-ghost" id="cancelEdit" hidden>Batal ubah</button>
+    </div>
+  </section>
+
+  <section class="tab" id="tabHistory">
+    <div class="card">
+      <div class="row-between"><h2>Riwayat transaksi</h2><span class="hint" id="txCount">0 transaksi</span></div>
+      <input type="search" id="searchInput" placeholder="Cari semua bulan: catatan, kategori, nominal" aria-label="Cari transaksi">
+      <ul class="tx-list" id="txList"></ul>
+    </div>
+    <div class="card">
+      <p class="hint center">Buka menu ⚙️ untuk pengaturan dompet dan cadangan data.</p>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" data-tab="Home"><span>🏠</span>Beranda</button>
+  <button class="nav-item" data-tab="Add"><span>➕</span>Catat</button>
+  <button class="nav-item" data-tab="History"><span>📜</span>Riwayat</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
+<script src="app.js"></script>
+<script src="settings.js"></script>
+<script src="charts.js"></script>
+</body>
+</html>
