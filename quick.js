@@ -12,26 +12,36 @@
 var QP_LEARN_KEY = 'dompetkita_quickmap';
 
 var QP_INCOME_WORDS = [
-  'gaji', 'bonus', 'terima', 'dapat', 'masuk', 'thr', 'honor', 'upah',
-  'jualan', 'usaha', 'jual', 'laba', 'komisi', 'insentif', 'fee',
-  'hadiah', 'kiriman', 'dikasih', 'diberi', 'angpao', 'refund', 'cashback'
+  'gaji', 'gajian', 'bonus', 'thr', 'honor', 'upah', 'jualan', 'usaha', 'jual', 'penjualan', 'laba', 'komisi', 'insentif', 'fee',
+  'hadiah', 'kiriman', 'dikasih', 'diberi', 'angpao', 'refund', 'cashback', 'kado',
+  /* disamakan dengan kategori income di bawah */
+  'saku', 'freelance', 'proyek', 'omzet', 'profit', 'dagang', 'untung', 'lembur', 'tip', 'warisan', 'payroll'
 ];
+/* Kata yang baru berarti pemasukan kalau konteksnya tepat ("terima kasih" dan "tiket masuk" bukan pemasukan) */
+var QP_INCOME_CTX = /(^|[^a-z0-9])(terima|nerima|dapat|dapet)(?!\s+(?:kasih|diskon|potongan|promo|voucher|gratis|harga))(?=[^a-z0-9]|$)/i;
+var QP_INCOME_PHRASE = /(uang|dana|duit|transfer|saldo|gaji)\s+masuk|pemasukan/i;
+var QP_EXPENSE_CUE = /(^|[^a-z0-9])(bayar|bayarin|beli|beliin|kasih|traktir|sedekah|donasi|zakat|infaq|infak|sumbangan|kirim|setor|cicil|lunasi)(?=[^a-z0-9]|$)/i;
+var QP_RECEIVE_VERB = /(^|[^a-z0-9])(terima|nerima|dapat|dapet|dikasih|diberi|refund|cashback)(?=[^a-z0-9]|$)/i;
+/* Angka yang diikuti satuan ini adalah jumlah barang, bukan harga */
+var QP_QTY_UNITS = ['gelas', 'porsi', 'bungkus', 'buah', 'pcs', 'liter', 'lt', 'kg', 'gram', 'gr', 'ons', 'botol', 'biji', 'potong', 'orang', 'hari', 'jam', 'menit', 'kali', 'lembar', 'pak', 'kotak', 'sachet', 'cup', 'unit', 'malam', 'bulan', 'minggu', 'tahun', 'km', 'meter', 'mangkok', 'piring', 'slice', 'butir', 'ekor', 'ikat', 'karung', 'dus', 'x'];
 
+function qpW(s) { return s.split('|'); }
+var QP_WEAK = ['beli', 'belanja', 'tiket', 'langganan', 'transfer', 'bayar', 'biaya', 'jual', 'usaha', 'toko', 'bus', 'gas', 'es'];
 var QP_CATEGORY_WORDS = {
   expense: {
-    'Makan & Minum': ['kopi', 'ngopi', 'makan', 'nasi', 'nasgor', 'ayam', 'bakso', 'mie', 'minum', 'jajan', 'warung', 'cafe', 'kafe', 'resto', 'restoran', 'sarapan', 'snack', 'camilan', 'martabak', 'sate', 'burger', 'pizza', 'boba', 'teh', 'roti', 'kue', 'bakery', 'warteg', 'padang', 'sushi', 'geprek', 'seblak', 'dimsum', 'gofood', 'grabfood'],
-    'Kebutuhan Pokok': ['kebutuhan', 'beras', 'minyak', 'sayur', 'telur', 'sabun', 'sampo', 'odol', 'gula', 'tepung', 'daging', 'gas', 'galon', 'tisu', 'deterjen', 'sembako', 'pasar'],
-    'Tagihan': ['listrik', 'air', 'internet', 'wifi', 'pulsa', 'kuota', 'bpjs', 'tagihan', 'pdam', 'pln', 'indihome', 'telkom'],
-    'Transport & Bensin': ['bensin', 'parkir', 'ojek', 'grab', 'gojek', 'tol', 'bus', 'kereta', 'krl', 'mrt', 'tiket', 'transport', 'bengkel', 'bbm', 'pertalite', 'pertamax', 'travel', 'taksi', 'taxi', 'bahan bakar'],
-    'Belanja': ['belanja', 'beli', 'shopee', 'tokopedia', 'lazada', 'baju', 'celana', 'sepatu', 'tas', 'skincare', 'kosmetik', 'elektronik', 'gadget', 'sweatpants', 'sweater', 'hoodie', 'jaket', 'kaos', 'kemeja', 'sandal', 'topi', 'jeans', 'jins'],
-    'Hiburan & Lifestyle': ['nonton', 'bioskop', 'game', 'netflix', 'spotify', 'langganan', 'hiburan', 'konser', 'liburan', 'wisata', 'voucher', 'steam', 'topup', 'singapur', 'singapore', 'jalan jalan', 'jalan-jalan', 'bali', 'malaysia', 'thailand', 'jepang', 'japan', 'korea'],
-    'Investasi / Tabungan': ['nabung', 'tabung', 'investasi', 'reksa', 'saham', 'emas', 'deposito', 'crypto', 'bitcoin', 'bibit']
+    'Makan & Minum': qpW('kopi|ngopi|makan|nasi|nasgor|ayam|bakso|mie|mi instan|indomie|minum|jajan|warung|cafe|kafe|resto|restoran|sarapan|snack|camilan|martabak|sate|burger|pizza|boba|teh|roti|kue|bakery|warteg|padang|sushi|geprek|seblak|dimsum|gofood|grabfood|shopeefood|jus|es|susu|soto|bubur|kebab|donat|gorengan|siomay|batagor|pempek|bakmi|lontong|salad|aqua|air mineral|air minum|makanan|minuman|lunch|dinner|starbucks|kfc|mcd|chatime|janji jiwa|kopi kenangan|tomoro'),
+    'Kebutuhan Pokok': qpW('kebutuhan|beras|minyak|minyak goreng|sayur|telur|sabun|sampo|odol|pasta gigi|gula|garam|tepung|daging|gas|galon|tisu|deterjen|sembako|pasar|popok|pembalut|laundry|indomaret|alfamart|alfamidi|supermarket|superindo'),
+    'Tagihan': qpW('listrik|token listrik|internet|wifi|pulsa|kuota|paket data|bpjs|tagihan|pdam|air pdam|pln|indihome|telkom|cicilan|kredit|kpr|asuransi|pajak|pbb|sewa|kos|kontrakan|iuran|ipl|spp|uang sekolah'),
+    'Transport & Bensin': qpW('bensin|parkir|ojek|ojol|grab|gojek|maxim|indrive|tol|etoll|e-toll|bus|kereta|krl|mrt|lrt|tiket|transport|bengkel|servis|oli|bbm|pertalite|pertamax|travel|taksi|taxi|bahan bakar|tiket pesawat|pesawat|transjakarta|busway|angkot|samsat|stnk'),
+    'Belanja': qpW('belanja|beli|shopee|tokopedia|lazada|tiktok shop|baju|celana|sepatu|tas|skincare|kosmetik|elektronik|gadget|sweatpants|sweater|hoodie|jaket|kaos|kemeja|sandal|topi|jeans|jins|parfum|makeup|lipstik|charger|earphone|headset|kacamata|jam tangan|furniture|perabot|buku|alat tulis'),
+    'Hiburan & Lifestyle': qpW('nonton|bioskop|xxi|cgv|game|netflix|spotify|youtube|disney|vidio|langganan|hiburan|konser|liburan|wisata|voucher|steam|topup|top up|diamond|playstation|singapur|singapore|jalan jalan|jalan-jalan|bali|malaysia|thailand|jepang|japan|korea|hotel|karaoke|salon|spa|gym|olahraga|futsal|badminton'),
+    'Investasi / Tabungan': qpW('nabung|tabung|tabungan|investasi|reksa|reksadana|saham|emas|antam|deposito|crypto|bitcoin|bibit|dana darurat')
   },
   income: {
-    'Gaji / Uang Saku': ['gaji', 'saku', 'thr', 'upah', 'honor', 'payroll'],
-    'Hasil Usaha / Jualan': ['jualan', 'usaha', 'jual', 'toko', 'omzet', 'laba', 'profit', 'dagang'],
-    'Bonus & Freelance': ['bonus', 'freelance', 'proyek', 'komisi', 'insentif', 'fee', 'lembur'],
-    'Hadiah / Kiriman': ['hadiah', 'kiriman', 'dikasih', 'diberi', 'angpao', 'transfer', 'refund', 'cashback']
+    'Gaji / Uang Saku': qpW('gaji|gajian|saku|thr|upah|honor|payroll'),
+    'Hasil Usaha / Jualan': qpW('jualan|usaha|jual|penjualan|omzet|laba|profit|dagang|untung'),
+    'Bonus & Freelance': qpW('bonus|freelance|proyek|komisi|insentif|fee|lembur|tip'),
+    'Hadiah / Kiriman': qpW('hadiah|kiriman|dikasih|diberi|angpao|ang pao|kado|warisan|transfer|refund|cashback')
   }
 };
 
@@ -77,15 +87,52 @@ function qpToNumber(str, hasSuffix) {
 }
 
 /* Ambil nominal dari teks. Kembalikan {value, text, index} atau null */
+var QP_NUMWORD = '(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|ratus|ribu|juta|seratus|seribu|setengah)';
+/* "dua puluh ribu" -> 20000, "seratus lima puluh ribu" -> 150000, "setengah juta" -> 500000 */
+function qpWordsToNumber(s) {
+  var U = { nol: 0, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 };
+  var res = 0, small = 0, pend = 0;
+  String(s).toLowerCase().split(/\s+/).forEach(function (t) {
+    if (t in U) pend += U[t];
+    else if (t === 'setengah') pend += 0.5;
+    else if (t === 'sepuluh') small += 10;
+    else if (t === 'sebelas') small += 11;
+    else if (t === 'seratus') small += 100;
+    else if (t === 'seribu') res += 1000;
+    else if (t === 'belas') { small += pend + 10; pend = 0; }
+    else if (t === 'puluh') { small += (pend || 1) * 10; pend = 0; }
+    else if (t === 'ratus') { small += (pend || 1) * 100; pend = 0; }
+    else if (t === 'ribu') { res += ((small + pend) || 1) * 1000; small = pend = 0; }
+    else if (t === 'juta') { res += ((small + pend) || 1) * 1000000; small = pend = 0; }
+  });
+  return Math.round(res + small + pend);
+}
+
+/* Ambil nominal dari teks. Urutan: angka+akhiran (20rb) -> angka berupa kata -> angka polos
+   (angka yang diikuti satuan seperti "2 gelas" dilewati, lalu ambil yang terbesar) */
 function qpExtractAmount(part) {
   var m = /(\d[\d.,]*)\s*(ribu|juta|rb|jt|k)\b/i.exec(part);
   if (m) {
     var mult = /^(ribu|rb)$/i.test(m[2]) ? 1000 : /^(juta|jt)$/i.test(m[2]) ? 1000000 : 1000;
     return { value: Math.round(qpToNumber(m[1], true) * mult), text: m[0], index: m.index };
   }
-  var bare = /(\d[\d.,]*)/.exec(part);
-  if (bare) return { value: Math.round(qpToNumber(bare[1], false)), text: bare[0], index: bare.index };
-  return null;
+  var wre = new RegExp('(?:^|[^a-z])(' + QP_NUMWORD + '(?:\\s+' + QP_NUMWORD + ')*)(?![a-z])', 'ig'), wm;
+  while ((wm = wre.exec(part))) {
+    if (/ribu|juta/i.test(wm[1])) {
+      var wv = qpWordsToNumber(wm[1]);
+      if (wv > 0) return { value: wv, text: wm[1], index: wm.index + wm[0].length - wm[1].length };
+    }
+  }
+  var re = /\d[\d.,]*/g, c = [], b;
+  while ((b = re.exec(part))) {
+    var rest = part.slice(b.index + b[0].length).trim().split(/[^a-z]+/i)[0].toLowerCase();
+    if (QP_QTY_UNITS.indexOf(rest) >= 0) continue;
+    var val = Math.round(qpToNumber(b[0], false));
+    if (val > 0) c.push({ value: val, text: b[0], index: b.index });
+  }
+  if (!c.length) return null;
+  c.sort(function (x, y) { return y.value - x.value; });
+  return c[0];
 }
 
 /* Tanggal lokal YYYY-MM-DD (hindari bug timezone toISOString) */
@@ -95,17 +142,32 @@ function qpDateStr(d) {
 }
 
 /* Deteksi tanggal dari teks: kemarin / hari ini / tadi / YYYY-MM-DD */
+var QP_MON = { jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, jun: 5, jul: 6, agu: 7, agt: 7, sep: 8, okt: 9, nov: 10, des: 11 };
 function qpExtractDate(part, now) {
-  var base = now ? new Date(now) : new Date();
-  var lower = String(part).toLowerCase();
-  var ymd = /\d{4}-\d{2}-\d{2}/.exec(lower);
-  if (ymd) return { value: ymd[0], text: ymd[0] };
-  if (qpHasWord(lower, 'kemarin')) {
-    var y = new Date(base); y.setDate(y.getDate() - 1);
-    return { value: qpDateStr(y), text: 'kemarin' };
+  var base = now ? new Date(now) : new Date(), lower = String(part).toLowerCase(), m;
+  base.setHours(0, 0, 0, 0);
+  function p2(n) { return String(n).padStart(2, '0'); }
+  function ago(n, text) { var d = new Date(base); d.setDate(d.getDate() - n); return { value: qpDateStr(d), text: text }; }
+  function ok(y, mo, d) { var t = new Date(y, mo, d); return y >= 2000 && t.getFullYear() === y && t.getMonth() === mo && t.getDate() === d && t <= base; }
+  if ((m = /\d{4}-\d{2}-\d{2}/.exec(lower))) { var p = m[0].split('-').map(Number); if (ok(p[0], p[1] - 1, p[2])) return { value: m[0], text: m[0] }; }
+  if ((m = /(\d{1,3})\s*hari\s*(?:yang\s*)?lalu/.exec(lower)) && +m[1] <= 365) return ago(+m[1], m[0]);
+  if ((m = /(?:kemarin|kemaren)\s+lusa/.exec(lower))) return ago(2, m[0]);
+  if ((m = /minggu\s+(?:yang\s+)?lalu/.exec(lower))) return ago(7, m[0]);
+  if (qpHasWord(lower, 'kemarin')) return ago(1, 'kemarin');
+  if (qpHasWord(lower, 'kemaren')) return ago(1, 'kemaren');
+  if (qpHasWord(lower, 'hari ini')) return ago(0, 'hari ini');
+  if (qpHasWord(lower, 'tadi')) return ago(0, 'tadi');
+  m = /(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|jan|feb|mar|apr|jun|jul|agu|agt|sept|sep|okt|nov|des)(?![a-z])(?:\s+(\d{4}))?/.exec(lower);
+  if (m) {
+    var mo = QP_MON[m[2].slice(0, 3)], y = m[3] ? +m[3] : base.getFullYear(), d = +m[1];
+    if (!m[3] && !ok(y, mo, d)) y--;
+    if (ok(y, mo, d)) return { value: y + '-' + p2(mo + 1) + '-' + p2(d), text: m[0] };
   }
-  if (qpHasWord(lower, 'hari ini')) return { value: qpDateStr(base), text: 'hari ini' };
-  if (qpHasWord(lower, 'tadi')) return { value: qpDateStr(base), text: 'tadi' };
+  if ((m = /(?:tgl|tanggal)\s*(\d{1,2})(?![0-9])/.exec(lower))) {
+    var yy = base.getFullYear(), mm = base.getMonth(), dd = +m[1];
+    if (!ok(yy, mm, dd)) { mm--; if (mm < 0) { mm = 11; yy--; } }
+    if (ok(yy, mm, dd)) return { value: yy + '-' + p2(mm + 1) + '-' + p2(dd), text: m[0] };
+  }
   return { value: qpDateStr(base), text: '' };
 }
 
@@ -143,21 +205,26 @@ function qpDetectWallet(part, walletNames) {
 }
 
 /* Cocokkan kategori: kamus belajar user dulu, lalu kata kunci, lalu null */
-function qpMatchCategory(text, type, learned) {
+/* Kamus belajar user dulu; lalu skor kata kunci (kata panjang/spesifik menang, kata umum seperti "beli" lemah);
+   nama kategori buatan user sendiri ikut dicocokkan */
+function qpMatchCategory(text, type, learned, cats) {
   var lower = String(text).toLowerCase();
   var keys = Object.keys(learned || {}).sort(function (a, b) { return b.length - a.length; });
   for (var i = 0; i < keys.length; i++) {
     if (keys[i] && qpHasWord(lower, keys[i].toLowerCase())) return learned[keys[i]];
   }
-  var dict = QP_CATEGORY_WORDS[type] || {};
-  var cats = Object.keys(dict);
-  for (var c = 0; c < cats.length; c++) {
-    var words = dict[cats[c]];
-    for (var w = 0; w < words.length; w++) {
-      if (qpHasWord(lower, words[w])) return cats[c];
-    }
-  }
-  return null;
+  var best = null, bestScore = 0, dict = QP_CATEGORY_WORDS[type] || {};
+  Object.keys(dict).forEach(function (c) {
+    var s = 0;
+    dict[c].forEach(function (w) { if (qpHasWord(lower, w)) s += QP_WEAK.indexOf(w) >= 0 ? 1 : w.length; });
+    if (s > bestScore) { best = c; bestScore = s; }
+  });
+  (cats || []).forEach(function (c) {
+    String(c).toLowerCase().split(/[^a-z0-9]+/).forEach(function (t) {
+      if (t.length >= 4 && ['uang', 'lain', 'lainnya', 'hasil'].indexOf(t) < 0 && qpHasWord(lower, t) && t.length + 5 > bestScore) { best = c; bestScore = t.length + 5; }
+    });
+  });
+  return best;
 }
 
 /* Parser utama.
@@ -166,39 +233,42 @@ function qpMatchCategory(text, type, learned) {
    Hasil: array draf {type, amount, category, wallet, desc, date} */
 function parseQuickText(text, opts) {
   opts = opts || {};
-  var expenseCats = opts.expenseCats || [];
-  var incomeCats = opts.incomeCats || [];
-  var learned = opts.learned || {};
-  var walletNames = opts.wallets || [];
-
+  var expenseCats = opts.expenseCats || [], incomeCats = opts.incomeCats || [];
+  var learned = opts.learned || {}, walletNames = opts.wallets || [];
   if (!text || !String(text).trim()) return [];
 
-  var parts = String(text).split(/(?:,\s+|;\s*|\n+)/).map(function (p) { return p.trim(); }).filter(Boolean);
+  var raw = String(text).split(/(?:,\s+|;\s*|\n+)/).map(function (p) { return p.trim(); }).filter(Boolean);
+  var parts = [];
+  raw.forEach(function (p) { /* "kopi 20rb dan roti 15rb" -> dua transaksi */
+    var n = (p.match(/\d[\d.,]*\s*(?:ribu|juta|rb|jt|k)\b/gi) || []).length;
+    if (n >= 2) parts = parts.concat(p.split(/\s+(?:dan|terus|lalu|sama|\+)\s+/i).filter(Boolean)); else parts.push(p);
+  });
   var results = [];
 
-  for (var i = 0; i < parts.length; i++) {
-    var part = parts[i];
+  parts.forEach(function (part) {
     var lower = part.toLowerCase();
 
-    /* 1. Nominal */
-    var amt = qpExtractAmount(part);
-
-    /* 2. Tipe transaksi */
-    var incomeWord = QP_INCOME_WORDS.filter(function (w) { return qpHasWord(lower, w); })[0];
-    var type = incomeWord ? 'income' : 'expense';
-
-    /* 3. Tanggal */
+    /* 1. Tanggal dulu; teksnya ditutup spasi supaya "5 des" tidak terbaca sebagai nominal */
     var dt = qpExtractDate(part, opts.now);
-
-    /* 4. Dompet */
+    var masked = dt.text ? part.replace(new RegExp(qpEsc(dt.text), 'i'), function (s) { return new Array(s.length + 1).join(' '); }) : part;
+    /* 2. Nominal */
+    var amt = qpExtractAmount(masked);
+    /* 3. Dompet */
     var wal = qpDetectWallet(part, walletNames);
+    /* 4. Tipe: kata pemasukan + konteks; kata kerja pengeluaran (bayar, beli, kasih...) membatalkannya */
+    var incomeWord = QP_INCOME_WORDS.filter(function (w) { return qpHasWord(lower, w); })[0] || '';
+    var ctx = QP_INCOME_CTX.exec(lower);
+    if (!incomeWord && ctx) incomeWord = ctx[2];
+    if (!incomeWord && QP_INCOME_PHRASE.test(lower)) incomeWord = 'masuk';
+    var type = incomeWord ? 'income' : 'expense';
+    if (type === 'income' && QP_EXPENSE_CUE.test(lower) && !QP_RECEIVE_VERB.test(lower)) { type = 'expense'; incomeWord = ''; }
 
-    /* 5. Kategori */
-    var category = qpMatchCategory(part, type, learned);
-    if (!category) {
+    /* 5. Kategori (harus ada di daftar kategori user) */
+    var cats = type === 'income' ? incomeCats : expenseCats;
+    var category = qpMatchCategory(part, type, learned, cats);
+    if (!category || (cats.length && cats.indexOf(category) < 0)) {
       category = 'Lainnya';
-      var list = type === 'income' ? incomeCats : expenseCats;
-      if (list.length && list.indexOf(category) < 0) category = list[list.length - 1];
+      if (cats.length && cats.indexOf(category) < 0) category = cats[cats.length - 1];
     }
 
     /* 6. Deskripsi */
@@ -210,25 +280,17 @@ function parseQuickText(text, opts) {
       desc = desc.replace(new RegExp(qpFlex(wal.alias), 'i'), ' ');
     }
     if (type === 'income') {
-      QP_INCOME_WORDS.forEach(function (w) {
+      QP_INCOME_WORDS.concat(incomeWord ? [incomeWord] : []).forEach(function (w) {
         desc = desc.replace(new RegExp('(^|[^a-z0-9])' + qpEsc(w) + '([^a-z0-9]|$)', 'i'), ' ');
       });
     }
     desc = desc.replace(/\s+/g, ' ').replace(/^[\s,;.\-–—·]+|[\s,;.\-–—·]+$/g, '').trim();
     if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
-    /* kalau habis dibersihkan: pemasukan pakai kata kuncinya, pengeluaran pakai kategori */
     if (!desc) desc = incomeWord ? incomeWord.charAt(0).toUpperCase() + incomeWord.slice(1) : category;
     desc = desc.slice(0, 50);
 
-    results.push({
-      type: type,
-      amount: amt ? amt.value : 0,
-      category: category,
-      wallet: wal ? wal.name : '',
-      desc: desc,
-      date: dt.value
-    });
-  }
+    results.push({ type: type, amount: amt ? Math.min(amt.value, 999999999999) : 0, category: category, wallet: wal ? wal.name : '', desc: desc, date: dt.value });
+  });
   return results;
 }
 
@@ -239,7 +301,8 @@ if (typeof module !== 'undefined' && module.exports) {
     qpExtractAmount: qpExtractAmount,
     qpExtractDate: qpExtractDate,
     qpDetectWallet: qpDetectWallet,
-    qpMatchCategory: qpMatchCategory
+    qpMatchCategory: qpMatchCategory,
+    qpWordsToNumber: qpWordsToNumber
   };
 }
 if (typeof window !== 'undefined') window.QuickParse = { parseQuickText: parseQuickText };
@@ -374,45 +437,37 @@ function qpInit() {
     box.innerHTML = html;
   }
 
+  function qpMakeTx(d, k) {
+    return { id: Date.now() + Math.floor(Math.random() * 1000) + k, type: d.type, amount: Math.min(d.amount, MAX_AMOUNT), wallet: qpWalletId(d.wallet), category: d.category, desc: d.desc, date: d.date };
+  }
+
   function qpSaveOne(qid) {
     var d = qpState.filter(function (x) { return x.qid === qid; })[0];
     if (!d) return;
     if (!d.amount) { toast('Nominal belum terbaca. Pakai Ubah dulu'); return; }
-    var tx = {
-      id: Date.now() + Math.floor(Math.random() * 1000),
-      type: d.type,
-      amount: d.amount,
-      wallet: qpWalletId(d.wallet),
-      category: d.category,
-      desc: d.desc,
-      date: d.date
-    };
+    var tx = qpMakeTx(d, 0);
     transactions = [tx].concat(transactions);
     idbSaveTxs();
     qpState = qpState.filter(function (x) { return x.qid !== qid; });
+    viewMonth = tx.date.slice(0, 7);
     qpRender();
     render();
-    toast(d.type === 'income' ? 'Pemasukan disimpan' : 'Pengeluaran disimpan');
+    toast(saveNotice(tx, d.type === 'income' ? 'Pemasukan disimpan' : 'Pengeluaran disimpan'));
   }
 
   function qpSaveAll() {
-    var done = 0;
-    qpState.slice().forEach(function (d) {
-      if (!d.amount) return;
-      var tx = {
-        id: Date.now() + Math.floor(Math.random() * 1000) + done,
-        type: d.type, amount: d.amount,
-        wallet: qpWalletId(d.wallet), category: d.category, desc: d.desc, date: d.date
-      };
-      transactions = [tx].concat(transactions);
-      done++;
-    });
-    if (!done) { toast('Nominal belum terbaca. Pakai Ubah dulu'); return; }
+    var saved = [];
+    qpState.slice().forEach(function (d) { if (d.amount) saved.push(qpMakeTx(d, saved.length)); });
+    if (!saved.length) { toast('Nominal belum terbaca. Pakai Ubah dulu'); return; }
+    transactions = saved.slice().reverse().concat(transactions);
     idbSaveTxs();
     qpState = qpState.filter(function (d) { return !d.amount; });
+    viewMonth = saved.map(function (t) { return t.date; }).sort().pop().slice(0, 7);
     qpRender();
     render();
-    toast(done + ' transaksi disimpan');
+    var extra = [];
+    saved.forEach(function (t) { var n = saveNotice(t, '').replace(/^\.\s*/, ''); if (n && extra.indexOf(n) < 0) extra.push(n); });
+    toast(saved.length + ' transaksi disimpan' + (extra.length ? '. ' + extra.join('. ') : ''));
   }
 
   function qpEdit(qid) {
