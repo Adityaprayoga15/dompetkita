@@ -153,3 +153,29 @@ input:focus,select:focus{outline:none;border-color:var(--em);box-shadow:0 0 0 3p
 .bud-label{flex:1.2;margin:0;align-self:center;color:var(--text);font-size:.92rem}
 .cat-note{margin:4px 0 0;font-size:.8rem}
 .saving-note{margin:12px 0 0;opacity:.92}
+
+/* ===== Catat cepat (tombol masuk teks → draf) ===== */
+.quick-card{border-color:color-mix(in srgb,var(--em) 35%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--mint) 8%,var(--card)),var(--card))}
+.quick-row{display:flex;gap:8px;align-items:stretch}
+.quick-row input{flex:1;min-width:0}
+.quick-go{flex:0 0 52px;border:none;border-radius:var(--r-md);background:var(--em);color:var(--on-em);font-size:1.35rem;font-weight:800;line-height:1;transition:var(--t)}
+.quick-go:hover{filter:brightness(1.08)}
+.quick-card .hint{margin:8px 0 0;line-height:1.45}
+.quick-card .hint em{font-style:normal;color:var(--em);font-weight:700}
+#quickDrafts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#quickDrafts:empty{display:none}
+.draft{padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--field);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.draft-info{min-width:0;flex:1 1 160px}
+.draft-info strong{display:block;font-weight:800;color:var(--head);font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.draft-info span{display:block;font-size:.82rem;color:var(--muted);margin-top:2px;line-height:1.5}
+.draft-sum{font-variant-numeric:tabular-nums}
+.draft-sum.income{color:var(--em)}
+.draft-sum.expense{color:var(--red)}
+.draft-actions{display:flex;gap:6px;flex-shrink:0}
+.draft-btn{padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:var(--r-sm);background:transparent;color:var(--text);font-size:.84rem;font-weight:700;transition:var(--t)}
+.draft-btn:hover{border-color:var(--em);color:var(--em)}
+.draft-btn.primary{background:var(--em);border-color:var(--em);color:var(--on-em)}
+.draft-btn.primary:hover{filter:brightness(1.08);color:var(--on-em)}
+.draft-btn.ghost{color:var(--muted)}
+.draft-saveall{padding:10px;border:1px dashed var(--em);border-radius:var(--r-md);background:transparent;color:var(--em);font-weight:800;font-size:.9rem}
+.draft-saveall:hover{background:color-mix(in srgb,var(--em) 8%,transparent)}

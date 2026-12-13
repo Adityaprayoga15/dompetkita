@@ -151,6 +151,15 @@
   </section>
 
   <section class="tab" id="tabAdd">
+    <div class="card quick-card">
+      <h2>⚡ Catat cepat</h2>
+      <div class="quick-row">
+        <input type="text" id="quickInput" placeholder="Contoh: kopi 20rb" autocomplete="off" aria-label="Ketik cepat transaksi">
+        <button class="quick-go" id="quickGo" type="button" aria-label="Baca teks">↵</button>
+      </div>
+      <p class="hint">Tekan Enter. Contoh: <em>gaji 5jt</em>, <em>bensin 30k kemarin</em>, <em>makan siang 35.000 pakai gopay</em>. Pisahkan dengan koma untuk beberapa transaksi sekaligus.</p>
+      <div id="quickDrafts"></div>
+    </div>
     <div class="card">
       <h2 id="formTitle">Catat transaksi</h2>
       <p class="hint">Pintasan cepat (isi kategori dan nominal otomatis):</p>
@@ -191,6 +200,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
 <script src="app.js"></script>
+<script src="quick.js"></script>
 <script src="settings.js"></script>
 <script src="charts.js"></script>
 </body>
