@@ -179,3 +179,13 @@ input:focus,select:focus{outline:none;border-color:var(--em);box-shadow:0 0 0 3p
 .draft-btn.ghost{color:var(--muted)}
 .draft-saveall{padding:10px;border:1px dashed var(--em);border-radius:var(--r-md);background:transparent;color:var(--em);font-weight:800;font-size:.9rem}
 .draft-saveall:hover{background:color-mix(in srgb,var(--em) 8%,transparent)}
+
+/* ===== Tagihan Rutin ===== */
+.bills-section .bill-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.bills-section .bill-item:first-of-type{border-top:none;padding-top:0}
+.bill-info{flex:1;min-width:0}
+.bill-info strong{display:block;font-weight:800;color:var(--head);font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bill-info span{font-size:.84rem;color:var(--muted)}
+.bill-paid{font-size:.84rem;font-weight:700;color:var(--em);white-space:nowrap}
+.bills-section .draft-btn{padding:6px 10px;min-height:36px;font-size:.8rem}
+.bills-section .draft-btn.ghost{padding:6px 9px}

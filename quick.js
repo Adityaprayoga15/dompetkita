@@ -456,6 +456,7 @@ function qpInit() {
     var tx = qpMakeTx(d, 0);
     transactions = [tx].concat(transactions);
     idbSaveTxs();
+    if (d.recurring && typeof window.BP_AddBillFromDraft === 'function') window.BP_AddBillFromDraft(d);
     qpState = qpState.filter(function (x) { return x.qid !== qid; });
     viewMonth = tx.date.slice(0, 7);
     qpRender();
@@ -465,7 +466,12 @@ function qpInit() {
 
   function qpSaveAll() {
     var saved = [];
-    qpState.slice().forEach(function (d) { if (d.amount) saved.push(qpMakeTx(d, saved.length)); });
+    qpState.slice().forEach(function (d) {
+      if (d.amount) {
+        saved.push(qpMakeTx(d, saved.length));
+        if (d.recurring && typeof window.BP_AddBillFromDraft === 'function') window.BP_AddBillFromDraft(d);
+      }
+    });
     if (!saved.length) { toast('Nominal belum terbaca. Pakai Ubah dulu'); return; }
     transactions = saved.slice().reverse().concat(transactions);
     idbSaveTxs();
