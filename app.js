@@ -225,6 +225,19 @@ function applyPreset(p) {
   $('txCategory').value = p.cat; $('txDesc').value = p.desc; $('txAmount').value = p.amount.toLocaleString('id-ID');
   $('txAmount').focus(); $('txAmount').select();
 }
+/* Pesan setelah menyimpan: peringatan anggaran kategori dan catatan tabungan (dipakai formulir dan Catat cepat) */
+function saveNotice(tx, base) {
+  let msg = base;
+  const lim = tx.type === 'expense' && !SAVING_CATS.includes(tx.category) && catBudgets[tx.category];
+  if (lim) {
+    const used = monthTx().filter(t => t.type === 'expense' && t.category === tx.category).reduce((s, t) => s + t.amount, 0);
+    if (used >= lim) msg += `. Anggaran ${tx.category} sudah lewat`;
+    else if (used >= lim * 0.8) msg += `. Anggaran ${tx.category} tinggal ${rupiah(lim - used)}`;
+  }
+  if (isSaving(tx)) msg += '. Dicatat sebagai tabungan, tidak masuk pengeluaran';
+  return msg;
+}
+
 function saveTx() {
   const amount = Number(digits($('txAmount').value));
   const date = $('txDate').value;
@@ -238,15 +251,7 @@ function saveTx() {
   idbSaveTxs();
   viewMonth = date.slice(0, 7);
   resetForm(); render(); switchTab('History');
-  let msg = wasEdit ? 'Perubahan disimpan' : 'Transaksi disimpan';
-  const lim = tx.type === 'expense' && !SAVING_CATS.includes(tx.category) && catBudgets[tx.category];
-  if (lim) {
-    const used = monthTx().filter(t => t.type === 'expense' && t.category === tx.category).reduce((s, t) => s + t.amount, 0);
-    if (used >= lim) msg += `. Anggaran ${tx.category} sudah lewat`;
-    else if (used >= lim * 0.8) msg += `. Anggaran ${tx.category} tinggal ${rupiah(lim - used)}`;
-  }
-  if (isSaving(tx)) msg += '. Dicatat sebagai tabungan, tidak masuk pengeluaran';
-  toast(msg);
+  toast(saveNotice(tx, wasEdit ? 'Perubahan disimpan' : 'Transaksi disimpan'));
 }
 function startEdit(id) {
   const t = transactions.find(x => x.id === id); if (!t) return;

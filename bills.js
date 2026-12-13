@@ -169,22 +169,32 @@ function BP_SaveBills() {
   } else bpSaveLS();
 }
 
-/* dipanggil quick.js setelah user menekan Simpan pada draf tagihan */
+/* dipanggil quick.js saat user menekan "Simpan tagihan".
+   Aturan saja yang disimpan — TIDAK membuat transaksi/pengeluaran.
+   Pengeluaran baru terjadi saat user menekan "Tandai Lunas" di Beranda.
+   Return true jika aturan baru ditambahkan, false jika duplikat. */
 function BP_AddBillFromDraft(d) {
-  if (!d || !d.recurring) return;
-  var dup = bpBills.filter(function (b) { return b.desc.toLowerCase() === String(d.desc).toLowerCase() && b.amount === d.amount && b.active; })[0];
-  if (dup) { dup.lastPaid = d.date; BP_SaveBills(); return; }
+  if (!d || !d.recurring) return false;
+  var name = String(d.desc || '').toLowerCase();
+  var dup = bpBills.filter(function (b) {
+    return b.active && String(b.desc || '').toLowerCase() === name && b.amount === d.amount;
+  })[0];
+  if (dup) return false;
   bpBills.push({
     id: Date.now() + Math.floor(Math.random() * 1000),
-    desc: d.desc, amount: d.amount, category: d.category, wallet: d.wallet,
+    desc: d.desc, amount: d.amount, category: d.category, wallet: d.wallet || 'Tunai',
     freq: d.recurring.freq, dayOfMonth: d.recurring.dayOfMonth || null,
-    startDate: d.recurring.startDate || d.date, lastPaid: d.date, active: true
+    startDate: d.recurring.startDate || d.date, lastPaid: null, active: true
   });
   BP_SaveBills();
+  BP_RenderBills();
+  return true;
 }
 
 function BP_BillPaidThisMonth(b) {
-  if (!b.lastPaid) return false;
+  if (!b.lastPaid) return false; /* belum pernah ditandai lunas */
+  var lp = new Date(b.lastPaid + 'T00:00:00');
+  if (isNaN(lp.getTime())) return false;
   var t = new Date(), lp = new Date(b.lastPaid + 'T00:00:00');
   if (b.freq === 'harian') return lp.toDateString() === t.toDateString();
   if (b.freq === 'mingguan') {
@@ -214,7 +224,7 @@ function BP_RenderBills() {
       '<span>' + (typeof rupiah === 'function' ? rupiah(b.amount) : 'Rp ' + b.amount) + ' · ' + BP_FreqLabel(b) + '</span></div>' +
       (paid
         ? '<span class="bill-paid">✓ Lunas</span>'
-        : '<button class="draft-btn primary" data-bill-pay="' + b.id + '">Tandai Lunas</button>') +
+        : '<button class="draft-btn primary" data-bill-pay="' + b.id + '">Tandai Lunas</button><em class="bill-hint">belum dicatat</em>') +
       '<button class="draft-btn ghost" data-bill-del="' + b.id + '" aria-label="Hentikan tagihan">×</button>' +
       '</div>';
   }).join('');

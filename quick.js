@@ -419,22 +419,34 @@ function qpInit() {
     return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
   }
 
+  function qpRecurLabel(rec) {
+    if (!rec) return '';
+    if (rec.freq === 'harian') return 'tiap hari';
+    if (rec.freq === 'mingguan') return 'tiap minggu';
+    if (rec.freq === 'tanggal') return 'tiap tgl ' + (rec.dayOfMonth || '?');
+    return 'tiap bulan';
+  }
+
   function qpRender() {
     var box = document.getElementById('quickDrafts');
     if (!qpState.length) { box.innerHTML = ''; return; }
     var html = qpState.map(function (d) {
-      var sum = (d.type === 'income' ? '+ ' : '- ') + rupiah(d.amount || 0);
+      var isBill = !!d.recurring;
+      var sum = isBill
+        ? rupiah(d.amount || 0)
+        : (d.type === 'income' ? '+ ' : '- ') + rupiah(d.amount || 0);
       var meta = [
         esc(d.category),
-        '<strong class="draft-sum ' + d.type + '">' + sum + '</strong>',
+        '<strong class="draft-sum ' + (isBill ? '' : d.type) + '">' + sum + '</strong>',
         esc(qpWalletName(d.wallet)),
-        qpDateLabel(d.date)
+        isBill ? qpRecurLabel(d.recurring) : qpDateLabel(d.date)
       ].join(' · ');
+      var hint = isBill ? '<em class="draft-hint">Belum masuk pengeluaran — tandai Lunas di Beranda saat dibayar</em>' : '';
       var multi = qpState.length > 1 ? 'editmulti' : 'edit';
       return '<div class="draft">' +
-        '<div class="draft-info"><strong>' + esc(d.desc) + '</strong><span>' + meta + '</span></div>' +
+        '<div class="draft-info"><strong>' + esc(d.desc) + '</strong><span>' + meta + '</span>' + hint + '</div>' +
         '<div class="draft-actions">' +
-          '<button class="draft-btn primary" data-act="save" data-qid="' + d.qid + '">Simpan</button>' +
+          '<button class="draft-btn primary" data-act="save" data-qid="' + d.qid + '">' + (isBill ? 'Simpan tagihan' : 'Simpan') + '</button>' +
           '<button class="draft-btn" data-act="' + multi + '" data-qid="' + d.qid + '">Ubah</button>' +
           '<button class="draft-btn ghost" data-act="cancel" data-qid="' + d.qid + '">Batal</button>' +
         '</div></div>';
@@ -453,10 +465,19 @@ function qpInit() {
     var d = qpState.filter(function (x) { return x.qid === qid; })[0];
     if (!d) return;
     if (!d.amount) { toast('Nominal belum terbaca. Pakai Ubah dulu'); return; }
+    /* Tagihan rutin: simpan aturan saja, BELUM dicatat sebagai pengeluaran */
+    if (d.recurring && typeof window.BP_AddBillFromDraft === 'function') {
+      var added = window.BP_AddBillFromDraft(d);
+      qpState = qpState.filter(function (x) { return x.qid !== qid; });
+      qpRender();
+      toast(added
+        ? 'Tagihan disimpan — tekan Lunas di Beranda saat dibayar'
+        : 'Tagihan ini sudah ada di daftar');
+      return;
+    }
     var tx = qpMakeTx(d, 0);
     transactions = [tx].concat(transactions);
     idbSaveTxs();
-    if (d.recurring && typeof window.BP_AddBillFromDraft === 'function') window.BP_AddBillFromDraft(d);
     qpState = qpState.filter(function (x) { return x.qid !== qid; });
     viewMonth = tx.date.slice(0, 7);
     qpRender();
@@ -466,22 +487,31 @@ function qpInit() {
 
   function qpSaveAll() {
     var saved = [];
+    var bills = 0;
     qpState.slice().forEach(function (d) {
-      if (d.amount) {
-        saved.push(qpMakeTx(d, saved.length));
-        if (d.recurring && typeof window.BP_AddBillFromDraft === 'function') window.BP_AddBillFromDraft(d);
+      if (!d.amount) return;
+      /* Tagihan rutin: simpan aturan saja, tidak membuat transaksi */
+      if (d.recurring && typeof window.BP_AddBillFromDraft === 'function') {
+        if (window.BP_AddBillFromDraft(d)) bills++;
+        return;
       }
+      saved.push(qpMakeTx(d, saved.length));
     });
-    if (!saved.length) { toast('Nominal belum terbaca. Pakai Ubah dulu'); return; }
-    transactions = saved.slice().reverse().concat(transactions);
-    idbSaveTxs();
+    if (!saved.length && !bills) { toast('Nominal belum terbaca. Pakai Ubah dulu'); return; }
+    if (saved.length) {
+      transactions = saved.slice().reverse().concat(transactions);
+      idbSaveTxs();
+      viewMonth = saved.map(function (t) { return t.date; }).sort().pop().slice(0, 7);
+    }
     qpState = qpState.filter(function (d) { return !d.amount; });
-    viewMonth = saved.map(function (t) { return t.date; }).sort().pop().slice(0, 7);
     qpRender();
     render();
     var extra = [];
     saved.forEach(function (t) { var n = saveNotice(t, '').replace(/^\.\s*/, ''); if (n && extra.indexOf(n) < 0) extra.push(n); });
-    toast(saved.length + ' transaksi disimpan' + (extra.length ? '. ' + extra.join('. ') : ''));
+    var msg = [];
+    if (saved.length) msg.push(saved.length + ' transaksi disimpan');
+    if (bills) msg.push(bills + ' tagihan rutin disimpan (belum dicatat)');
+    toast(msg.join(' · ') + (extra.length ? '. ' + extra.join('. ') : ''));
   }
 
   function qpEdit(qid) {
