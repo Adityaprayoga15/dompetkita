@@ -374,12 +374,20 @@ function qpInit() {
   function qpSubmit() {
     var text = input.value.trim();
     if (!text) return;
-    var drafts = parseQuickText(text, {
-      expenseCats: CATEGORIES.expense,
-      incomeCats: CATEGORIES.income,
-      learned: qpLoadLearned(),
-      wallets: wallets.map(function (w) { return w.name; })
-    });
+    /* Cek tagihan rutin dulu: ada "tiap"/"setiap" + nominal → parser bills */
+    var drafts = [];
+    if (typeof window.BP_Parse === 'function' && /\b(?:tiap|setiap)\b/i.test(text)) {
+      drafts = window.BP_Parse(text, { wallets: wallets.map(function (w) { return w.name; }) });
+      if (drafts.length) toast('Tagihan rutin dikenali — cek lalu simpan');
+    }
+    if (!drafts.length) {
+      drafts = parseQuickText(text, {
+        expenseCats: CATEGORIES.expense,
+        incomeCats: CATEGORIES.income,
+        learned: qpLoadLearned(),
+        wallets: wallets.map(function (w) { return w.name; })
+      });
+    }
     if (!drafts.length) return;
     drafts.forEach(function (d) { d.qid = ++qpSeq; qpState.push(d); });
     input.value = '';
