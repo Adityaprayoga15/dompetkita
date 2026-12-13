@@ -20,11 +20,11 @@ var QP_INCOME_WORDS = [
 var QP_CATEGORY_WORDS = {
   expense: {
     'Makan & Minum': ['kopi', 'ngopi', 'makan', 'nasi', 'nasgor', 'ayam', 'bakso', 'mie', 'minum', 'jajan', 'warung', 'cafe', 'kafe', 'resto', 'restoran', 'sarapan', 'snack', 'camilan', 'martabak', 'sate', 'burger', 'pizza', 'boba', 'teh', 'roti', 'kue', 'bakery', 'warteg', 'padang', 'sushi', 'geprek', 'seblak', 'dimsum', 'gofood', 'grabfood'],
-    'Kebutuhan Pokok': ['beras', 'minyak', 'sayur', 'telur', 'sabun', 'sampo', 'odol', 'gula', 'tepung', 'daging', 'gas', 'galon', 'tisu', 'deterjen', 'sembako', 'pasar'],
+    'Kebutuhan Pokok': ['kebutuhan', 'beras', 'minyak', 'sayur', 'telur', 'sabun', 'sampo', 'odol', 'gula', 'tepung', 'daging', 'gas', 'galon', 'tisu', 'deterjen', 'sembako', 'pasar'],
     'Tagihan': ['listrik', 'air', 'internet', 'wifi', 'pulsa', 'kuota', 'bpjs', 'tagihan', 'pdam', 'pln', 'indihome', 'telkom'],
-    'Transport & Bensin': ['bensin', 'parkir', 'ojek', 'grab', 'gojek', 'tol', 'bus', 'kereta', 'krl', 'mrt', 'tiket', 'transport', 'bengkel', 'bbm', 'pertalite', 'pertamax', 'travel', 'taksi', 'taxi'],
-    'Belanja': ['belanja', 'beli', 'shopee', 'tokopedia', 'lazada', 'baju', 'celana', 'sepatu', 'tas', 'skincare', 'kosmetik', 'elektronik', 'gadget'],
-    'Hiburan & Lifestyle': ['nonton', 'bioskop', 'game', 'netflix', 'spotify', 'langganan', 'hiburan', 'konser', 'liburan', 'wisata', 'voucher', 'steam', 'topup'],
+    'Transport & Bensin': ['bensin', 'parkir', 'ojek', 'grab', 'gojek', 'tol', 'bus', 'kereta', 'krl', 'mrt', 'tiket', 'transport', 'bengkel', 'bbm', 'pertalite', 'pertamax', 'travel', 'taksi', 'taxi', 'bahan bakar'],
+    'Belanja': ['belanja', 'beli', 'shopee', 'tokopedia', 'lazada', 'baju', 'celana', 'sepatu', 'tas', 'skincare', 'kosmetik', 'elektronik', 'gadget', 'sweatpants', 'sweater', 'hoodie', 'jaket', 'kaos', 'kemeja', 'sandal', 'topi', 'jeans', 'jins'],
+    'Hiburan & Lifestyle': ['nonton', 'bioskop', 'game', 'netflix', 'spotify', 'langganan', 'hiburan', 'konser', 'liburan', 'wisata', 'voucher', 'steam', 'topup', 'singapur', 'singapore', 'jalan jalan', 'jalan-jalan', 'bali', 'malaysia', 'thailand', 'jepang', 'japan', 'korea'],
     'Investasi / Tabungan': ['nabung', 'tabung', 'investasi', 'reksa', 'saham', 'emas', 'deposito', 'crypto', 'bitcoin', 'bibit']
   },
   income: {
@@ -42,14 +42,26 @@ var QP_WALLET_ALIASES = [
   ['dana', 'Dana'], ['ovo', 'OVO'], ['linkaja', 'LinkAja'], ['link aja', 'LinkAja'],
   ['seabank', 'SeaBank'], ['jago', 'Jago'],
   ['bca', 'BCA'], ['mandiri', 'Mandiri'], ['bni', 'BNI'], ['bri', 'BRI'],
-  ['cimb', 'CIMB'], ['permata', 'Permata'], ['danamon', 'Danamon']
+  ['cimb', 'CIMB'], ['permata', 'Permata'], ['danamon', 'Danamon'],
+  ['e wallet', 'E-wallet'], ['ewallet', 'E-wallet'], ['e-money', 'E-wallet'], ['dompet digital', 'E-wallet']
 ];
+
+/* Brand dompet digital: dipakai saat user menulis "e wallet" generik */
+var QP_EWALLET_BRANDS = ['gopay', 'ovo', 'dana', 'shopeepay', 'linkaja', 'seabank', 'jago', 'e-wallet', 'ewallet'];
 
 function qpEsc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
 /* Cek kata utuh (bukan potongan kata lain) */
 function qpHasWord(text, word) {
   return new RegExp('(^|[^a-z0-9])' + qpEsc(word) + '([^a-z0-9]|$)', 'i').test(text);
+}
+
+/* Bentuk pola fleksibel: "E-wallet" = "e wallet" = "e-wallet" (spasi/strip boleh beda) */
+function qpFlex(word) {
+  return String(word).toLowerCase().trim().split(/[\s\-_]+/).map(qpEsc).join('[\\s\\-_]*');
+}
+function qpHasWordFlex(text, word) {
+  return new RegExp('(^|[^a-z0-9])' + qpFlex(word) + '([^a-z0-9]|$)', 'i').test(text);
 }
 
 /* Ubah potongan angka jadi nilai rupiah:
@@ -101,19 +113,28 @@ function qpExtractDate(part, now) {
 function qpDetectWallet(part, walletNames) {
   var lower = String(part).toLowerCase();
   var i, j;
-  /* 1. Cocokkan langsung dengan nama dompet milik user */
+  /* 1. Cocokkan langsung dengan nama dompet milik user (spasi/strip boleh beda) */
   for (i = 0; i < walletNames.length; i++) {
     var w = String(walletNames[i]);
-    if (w && qpHasWord(lower, w.toLowerCase())) return { name: w, alias: w };
+    if (w && qpHasWordFlex(lower, w)) return { name: w, alias: w };
   }
   /* 2. Cocokkan alias umum lalu cek dompet user */
   for (i = 0; i < QP_WALLET_ALIASES.length; i++) {
     var alias = QP_WALLET_ALIASES[i][0], canon = QP_WALLET_ALIASES[i][1];
-    if (qpHasWord(lower, alias)) {
+    if (qpHasWordFlex(lower, alias)) {
       for (j = 0; j < walletNames.length; j++) {
         if (String(walletNames[j]).toLowerCase() === canon.toLowerCase()) {
           return { name: walletNames[j], alias: alias };
         }
+      }
+      /* "e-wallet" generik: kalau user cuma punya SATU dompet digital, pakai itu */
+      if (canon === 'E-wallet') {
+        var hits = walletNames.filter(function (n) {
+          return QP_EWALLET_BRANDS.some(function (b) {
+            return String(n).toLowerCase().replace(/[\s\-_]/g, '').indexOf(b) >= 0;
+          });
+        });
+        if (hits.length === 1) return { name: hits[0], alias: alias };
       }
       return null;
     }
@@ -185,8 +206,8 @@ function parseQuickText(text, opts) {
     if (amt) desc = desc.slice(0, amt.index) + ' ' + desc.slice(amt.index + amt.text.length);
     if (dt.text) desc = desc.replace(new RegExp(qpEsc(dt.text), 'i'), ' ');
     if (wal) {
-      desc = desc.replace(new RegExp('(pakai|pake|via|dompet)\\s+' + qpEsc(wal.alias), 'i'), ' ');
-      desc = desc.replace(new RegExp(qpEsc(wal.alias), 'i'), ' ');
+      desc = desc.replace(new RegExp('(pakai|pake|via|dompet)\\s+' + qpFlex(wal.alias), 'i'), ' ');
+      desc = desc.replace(new RegExp(qpFlex(wal.alias), 'i'), ' ');
     }
     if (type === 'income') {
       QP_INCOME_WORDS.forEach(function (w) {
