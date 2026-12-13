@@ -163,8 +163,8 @@ function parseQuickText(text, opts) {
     var amt = qpExtractAmount(part);
 
     /* 2. Tipe transaksi */
-    var isIncome = QP_INCOME_WORDS.some(function (w) { return qpHasWord(lower, w); });
-    var type = isIncome ? 'income' : 'expense';
+    var incomeWord = QP_INCOME_WORDS.filter(function (w) { return qpHasWord(lower, w); })[0];
+    var type = incomeWord ? 'income' : 'expense';
 
     /* 3. Tanggal */
     var dt = qpExtractDate(part, opts.now);
@@ -195,7 +195,8 @@ function parseQuickText(text, opts) {
     }
     desc = desc.replace(/\s+/g, ' ').replace(/^[\s,;.\-–—·]+|[\s,;.\-–—·]+$/g, '').trim();
     if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
-    if (!desc) desc = category;
+    /* kalau habis dibersihkan: pemasukan pakai kata kuncinya, pengeluaran pakai kategori */
+    if (!desc) desc = incomeWord ? incomeWord.charAt(0).toUpperCase() + incomeWord.slice(1) : category;
     desc = desc.slice(0, 50);
 
     results.push({
