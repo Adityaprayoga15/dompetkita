@@ -15,6 +15,18 @@ const CAT_HINTS = [
   ['Belanja', /mall|uniqlo|zara|h&m|fashion|toko|store|shop/]
 ];
 
+const CONFUSABLE = ['08', '06', '09', '38', '56', '58', '68', '89', '17'];
+function digitClose(a, b) { // beda tepat satu digit yang lazim tertukar oleh OCR
+  const x = String(a), y = String(b);
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) {
+    if (x[i] === y[i]) continue;
+    if (++diff > 1 || !CONFUSABLE.some(q => (q[0] === x[i] && q[1] === y[i]) || (q[1] === x[i] && q[0] === y[i]))) return false;
+  }
+  return diff === 1;
+}
+
 function amountsIn(line) {
   const out = [], re = /\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g;
   let m;
@@ -67,9 +79,16 @@ function parseReceipt(text, cats, today) {
     lines.forEach(l => { if (!SKIP_RE.test(l)) (l.match(/\d{1,3}(?:\.\d{3})+/g) || []).forEach(t => all.push(Number(t.replace(/\./g, '')))); });
     if (all.length) { total = Math.max(...all); approx = true; }
   }
+  const mx = ls => Math.max(0, ...ls.map(l => Math.max(0, ...amountsIn(l))));
+  const paid = mx(lines.filter(l => /tunai|cash|dibayar|diterima/i.test(l) && !/kembali|change/i.test(l)));
+  const change = mx(lines.filter(l => /kembali|change/i.test(l)));
+  const derived = change > 0 && paid > change ? paid - change : 0;
+  let fixed = false, alt = 0;
+  if (derived && total && derived !== total) { if (digitClose(total, derived)) { total = derived; fixed = true; } else alt = derived; }
+  else if (derived && !total) { total = derived; approx = true; }
   const low = String(text).toLowerCase();
   const hint = CAT_HINTS.find(([c, re]) => cats.includes(c) && re.test(low));
-  return { total, approx, date: findDate(String(text), today), merchant: findMerchant(lines), category: hint ? hint[0] : '' };
+  return { total, approx, fixed, alt, date: findDate(String(text), today), merchant: findMerchant(lines), category: hint ? hint[0] : '' };
 }
 
 /* ---------- Pemindaian di browser ---------- */
@@ -86,14 +105,18 @@ function ensureTesseract() {
 }
 
 async function getWorker() {
-  if (!scanWorker) scanWorker = await Tesseract.createWorker('ind', 1, { logger: m => scanLog(m) });
+  if (!scanWorker) {
+    scanWorker = await Tesseract.createWorker('ind', 1, { logger: m => scanLog(m) });
+    try { await scanWorker.setParameters({ tessedit_pageseg_mode: '4', preserve_interword_spaces: '1' }); } catch (e) { /* pakai bawaan */ }
+  }
   return scanWorker;
 }
 
 /* Kecilkan, ubah ke abu-abu, dan tajamkan kontras agar tulisan struk termal lebih terbaca */
 async function prepImage(file) {
   const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const long = Math.max(bmp.width, bmp.height);
+  const k = long > 2400 ? 2400 / long : long < 1400 ? 1400 / long : 1;
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
   const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, c.width, c.height);
@@ -119,7 +142,11 @@ function applyScan(text) {
   if (r.category) $('txCategory').value = r.category;
   const got = [r.total && 'total ' + rupiah(r.total) + (r.approx ? ' (perkiraan)' : ''), r.date && 'tanggal ' + r.date, r.merchant && 'toko ' + r.merchant, r.category && 'kategori ' + r.category].filter(Boolean);
   const miss = [!r.total && 'total', !r.date && 'tanggal'].filter(Boolean);
-  $('scanStatus').textContent = (got.length ? 'Terbaca: ' + got.join(', ') + '. ' : 'Tidak ada yang terbaca. ') + (miss.length ? 'Isi manual: ' + miss.join(' dan ') + '. ' : '') + 'Periksa dulu sebelum menyimpan.';
+  const notes = [];
+  if (r.fixed) notes.push('Total dikoreksi otomatis dari tunai dikurangi kembalian.');
+  if (r.alt) notes.push('Perhatian: tunai dikurangi kembalian = ' + rupiah(r.alt) + ', berbeda dari total terbaca. Cek struk aslinya.');
+  if (!r.total || text.replace(/\W/g, '').length < 40) notes.push('Struk sulit dibaca. Ratakan kertasnya, foto lurus dari atas dengan cahaya merata, dan penuhi layar dengan struk.');
+  $('scanStatus').textContent = (got.length ? 'Terbaca: ' + got.join(', ') + '. ' : 'Tidak ada yang terbaca. ') + (miss.length ? 'Isi manual: ' + miss.join(' dan ') + '. ' : '') + 'Periksa dulu sebelum menyimpan.' + (notes.length ? ' ' + notes.join(' ') : '');
 }
 
 async function runScan(file) {
