@@ -153,6 +153,12 @@
   <section class="tab" id="tabAdd">
     <div class="card">
       <h2 id="formTitle">Catat transaksi</h2>
+      <div class="scan-box">
+        <button class="btn-small solid" id="scanBtn" type="button">📷 Scan struk</button>
+        <input type="file" id="scanFile" accept="image/*" hidden>
+        <p class="hint" id="scanStatus">Foto struk dibaca di perangkatmu, gambarnya tidak diunggah. Periksa hasilnya sebelum menyimpan.</p>
+        <details id="scanRaw" hidden><summary>Lihat teks hasil baca</summary><pre id="scanText"></pre></details>
+      </div>
       <p class="hint">Pintasan cepat (isi kategori dan nominal otomatis):</p>
       <div class="chips" id="presets"></div>
       <div class="seg" role="group" aria-label="Tipe transaksi">
@@ -193,6 +199,6 @@
 <script src="app.js"></script>
 <script src="settings.js"></script>
 <script src="charts.js"></script>
+<script src="scan.js"></script>
 </body>
 </html>
-<!-- Deployment Trigger -->

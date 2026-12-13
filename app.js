@@ -119,8 +119,10 @@ function render() {
   $('totalIncome').textContent = rupiah(income);
   $('totalExpense').textContent = rupiah(expense);
   const saved = list.filter(isSaving).reduce((s, t) => s + t.amount, 0);
-  $('savingNote').hidden = !saved;
-  $('savingNote').textContent = saved ? `Ditabung / diinvestasikan bulan ini: ${rupiah(saved)} (tidak dihitung sebagai pengeluaran)` : '';
+  let sn = $('savingNote');
+  if (!sn) { sn = document.createElement('p'); sn.id = 'savingNote'; sn.className = 'hero-note saving-note'; document.querySelector('.hero').appendChild(sn); }
+  sn.hidden = !saved;
+  sn.textContent = saved ? `Ditabung / diinvestasikan bulan ini: ${rupiah(saved)} (tidak dihitung sebagai pengeluaran)` : '';
   renderBudget(expense);
   renderInsight(expenses, expense, y, m);
   renderBreakdown(expenses, expense);
