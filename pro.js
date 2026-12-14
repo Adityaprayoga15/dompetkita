@@ -60,6 +60,8 @@ function proSyncUI() {
     toggle.textContent = pro ? 'Matikan Pro (dev)' : 'Aktifkan Pro (dev)';
     toggle.classList.toggle('solid', !pro);
     toggle.classList.toggle('danger', pro);
+    var adminLink = document.getElementById('adminLink');
+    if (adminLink) adminLink.hidden = !dev;
   }
 }
 

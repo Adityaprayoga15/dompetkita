@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DompetKita — Admin Generate Kode</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h2>⚙️ Admin Generate Kode Pro</h2>
+    <p class="hint">Klik tombol di bawah untuk membuat kode lisensi baru. Setiap kode hanya bisa dipakai 1x.</p>
+    
+    <div class="field">
+      <label>Catatan (opsional)</label>
+      <input type="text" id="adminNote" value="Pembeli: Admin">
+    </div>
+    
+    <button class="btn-solid" id="generateBtn">Generate Kode Baru</button>
+    <p id="resultMsg" class="hint" style="margin-top:1rem; display:none;"></p>
+    
+    <hr>
+    <p class="hint">Gunakan kode yang dihasilkan di aplikasi DompetKita pembeli:<br><strong style="color:#4ade80;">Ctrl+C untuk menyalin</strong></p>
+    <input type="text" id="codeInput" readonly style="width:100%; padding:0.5rem; margin-top:0.5rem; box-sizing:border-box;">
+    
+    <div style="margin-top:1rem;">
+      <button class="btn-small" id="copyBtn">Salin ke Clipboard</button>
+      <button class="btn-small" id="closeBtn">Tutup</button>
+    </div>
+  </div>
+
+  <script>
+    // Inisialisasi Supabase client (sama seperti di license.js)
+    var supabaseClient = null;
+    var licenseReady = false;
+    
+    // Cek apakah supabase sudah termuat
+    if (typeof window.supabase !== 'undefined') {
+      try {
+        // Ambil config dari license.js (sudah di-set di index.html)
+        var url = 'https://uizlmhunpmemsfmsnoqr.supabase.co';
+        var key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpemxtaHVucG1lbXNmbXNub3FyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM3NjEsImV4cCI6MjExMjc3OTc2MX0.X61GIjPRAWdXMlIdYjes9Uk6qm8KTW0otvNLbR81uYI';
+        supabaseClient = window.supabase.createClient(url, key);
+        licenseReady = true;
+        console.info('🔑 Admin SDK ready');
+      } catch(e) {
+        console.warn('Admin SDK init failed', e);
+      }
+    }
+
+    // Fungsi generate kode
+    async function generateLicenseKey() {
+      var note = document.getElementById('adminNote').value.trim() || 'Pembeli: Admin';
+      if (!licenseReady || !supabaseClient) {
+        alert('Supabase belum terkonfigurasi di license.js');
+        return;
+      }
+      document.getElementById('generateBtn').disabled = true;
+      document.getElementById('generateBtn').textContent = 'Membuat...';
+      try {
+        var { data, error } = await supabaseClient.rpc('generate_license_key', { p_note: note });
+        if (error) {
+          document.getElementById('resultMsg').style.color = '#f87171';
+          document.getElementById('resultMsg').innerHTML = '❌ Error: ' + error.message;
+          document.getElementById('resultMsg').style.display = 'block';
+        } else if (data) {
+          var code = data;
+          document.getElementById('codeInput').value = code;
+          document.getElementById('resultMsg').style.color = '#4ade80';
+          document.getElementById('resultMsg').innerHTML = '✅ Kode berhasil dibuat: <strong>' + code + '</strong>';
+          document.getElementById('resultMsg').style.display = 'block';
+          // fokus ke input kode
+          document.getElementById('codeInput').select();
+        }
+      } catch (e) {
+        document.getElementById('resultMsg').style.color = '#f87171';
+        document.getElementById('resultMsg').innerHTML = '❌ Exception: ' + e.message;
+        document.getElementById('resultMsg').style.display = 'block';
+      } finally {
+        document.getElementById('generateBtn').disabled = false;
+        document.getElementById('generateBtn').textContent = 'Generate Kode Baru';
+      }
+    }
+
+    // Event listeners
+    document.getElementById('generateBtn').addEventListener('click', generateLicenseKey);
+    
+    document.getElementById('copyBtn').addEventListener('click', function() {
+      var input = document.getElementById('codeInput');
+      input.select();
+      document.execCommand('copy');
+      alert('Kode sudah disalin! Silakan kirim ke pembeli via WA.');
+    });
+    
+    document.getElementById('closeBtn').addEventListener('click', function() {
+      window.close();
+      // atau tutup tab
+      // window.opener.focus();
+    });
+  </script>
+</body>
+</html>
