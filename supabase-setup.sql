@@ -8,15 +8,22 @@ create table if not exists public.license_keys (
   key text primary key,
   is_used boolean not null default false,
   used_at timestamptz,
+  email text,
   note text,
   created_at timestamptz not null default now()
 );
+
+-- 1b) Kalau tabel sudah ada dari versi lama, tambah kolom email
+alter table public.license_keys add column if not exists email text;
 
 -- 2) Aktifkan Row Level Security: tidak ada akses langsung dari client
 alter table public.license_keys enable row level security;
 
 -- 3) Fungsi atomik untuk menukar kode (SATU kode = SATU pemakaian)
-create or replace function public.redeem_license(p_key text)
+--    Sekaligus simpan email pembeli yang verifikasi.
+drop function if exists public.redeem_license(text);
+
+create or replace function public.redeem_license(p_key text, p_email text default null)
 returns boolean
 language plpgsql
 security definer
@@ -27,7 +34,8 @@ declare
 begin
   update public.license_keys
      set is_used = true,
-         used_at = now()
+         used_at = now(),
+         email = nullif(trim(p_email), '')
    where key = trim(p_key)
      and is_used = false;
   get diagnostics v_count = row_count;
@@ -36,8 +44,8 @@ end;
 $$;
 
 -- 4) Hanya fungsi ini yang boleh dipanggil pengunjung (anon)
-revoke all on function public.redeem_license(text) from public;
-grant execute on function public.redeem_license(text) to anon;
+revoke all on function public.redeem_license(text, text) from public;
+grant execute on function public.redeem_license(text, text) to anon;
 
 -- 5) Fungsi generate kode unik untuk admin (format DK-PRO-YY-NNNN)
 create or replace function public.generate_license_key(p_note text)
