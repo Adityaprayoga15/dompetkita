@@ -8,8 +8,8 @@
 // ------------------------------------------------------------
 
 // === KONFIGURASI — Isi setelah buat project Supabase ===
-var SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co'; // ganti dengan project URLmu
-var SUPABASE_ANON_KEY = 'YOUR-PUBLIC-Anon-Key';      // ganti dengan anon keymu
+var SUPABASE_URL = 'https://uizlmhunpmemsfmsnoqr.supabase.co'; // project Adit (DompetKita)
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpemxtaHVucG1lbXNmbXNub3FyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM3NjEsImV4cCI6MjExMjc3OTc2MX0.X61GIjPRAWdXMlIdYjes9Uk6qm8KTW0otvNLbR81uYI'; // anon key (public, aman di client)
 
 // Jika URL-nya masih placeholder, fitur lisensi akan fallback ke flag lokal pro.js
 var supabase = null;
