@@ -92,10 +92,9 @@ function initLicenseUI() {
   async function doVerify() {
     var key = input.value.trim();
     var email = emailInput ? emailInput.value.trim() : '';
-    if (!email) { showLicenseMsg('Masukkan email kamu dulu ya, Sayang.', false); return; }
-    // Validasi sederhana format email
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showLicenseMsg('Format email belum benar. Contoh: nama@email.com', false); return; }
     if (!key) { showLicenseMsg('Masukkan kode lisensi dulu, Sayang.', false); return; }
+    // Email opsional — kalau diisi, validasi formatnya
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showLicenseMsg('Format email belum benar. Contoh: nama@email.com', false); return; }
     btn.disabled = true;
     btn.textContent = 'Memeriksa...';
     try {
