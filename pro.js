@@ -54,7 +54,10 @@ function proSyncUI() {
   var toggle = document.getElementById('proToggle');
   if (state) state.textContent = pro ? 'Status: Pro aktif ✓' : 'Status: Gratis';
   if (toggle) {
-    toggle.textContent = pro ? 'Matikan Pro' : 'Aktifkan Pro';
+    var dev = false;
+    try { dev = localStorage.getItem('dompetkita_dev') === '1'; } catch (e) {}
+    toggle.hidden = !dev; /* tombol manual cuma untuk developer */
+    toggle.textContent = pro ? 'Matikan Pro (dev)' : 'Aktifkan Pro (dev)';
     toggle.classList.toggle('solid', !pro);
     toggle.classList.toggle('danger', pro);
   }

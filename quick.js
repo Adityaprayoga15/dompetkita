@@ -373,8 +373,7 @@ function qpInit() {
 
   function qpSubmit() {
     if (!window.isPro || !window.isPro()) {
-      if (!window.isPro) toast("Fitur Cek Baru belum tersedia — memuat pro.js");
-      else toast("Catat cepat dan Tagihan rutin khusus DompetKita Pro");
+      toast("Khusus DompetKita Pro — masukkan kode lisensi di Pengaturan");
       if (document.getElementById('settingsModal')) document.getElementById("settingsModal").classList.add("show");
       return;
     }
