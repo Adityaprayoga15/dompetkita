@@ -39,6 +39,39 @@ $$;
 revoke all on function public.redeem_license(text) from public;
 grant execute on function public.redeem_license(text) to anon;
 
+-- 5) Fungsi generate kode unik untuk admin (format DK-PRO-YY-NNNN)
+create or replace function public.generate_license_key(p_note text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_key text;
+  v_count int;
+  v_attempts int := 0;
+  v_max_attempts int := 100;
+begin
+  loop
+    v_key := 'DK-PRO-' || to_char(current_date, 'YY') || '-' || lpad((random() * 9999)::int::text, 4, '0');
+    select count(*) into v_count from public.license_keys where key = v_key;
+    if v_count = 0 then
+      exit;
+    end if;
+    v_attempts := v_attempts + 1;
+    if v_attempts >= v_max_attempts then
+      raise exception 'Could not generate unique key after % attempts', v_max_attempts;
+    end if;
+  end loop;
+  insert into public.license_keys (key, note) values (v_key, p_note);
+  return v_key;
+end;
+$$;
+
+-- 6) Hanya fungsi generate yang boleh dipanggil admin (anon)
+revoke all on function public.generate_license_key(text) from public;
+grant execute on function public.generate_license_key(text) to anon;
+
 -- ============================================================
 -- CARA BIKIN KODE LISENSI (setelah pembayaran masuk)
 -- Ganti kode di bawah, lalu Run. Setiap kode hanya bisa dipakai 1x.
@@ -46,6 +79,9 @@ grant execute on function public.redeem_license(text) to anon;
 -- insert into public.license_keys (key, note) values
 --   ('DK-PRO-2026-0001', 'Pembeli: nama / no. WA'),
 --   ('DK-PRO-2026-0002', 'Pembeli: nama / no. WA');
+
+-- ATAU generate otomatis (dari halaman admin.html):
+-- select public.generate_license_key('Pembeli: nama / no. WA');
 
 -- Cek status semua kode:
 -- select key, is_used, used_at, note from public.license_keys order by created_at desc;
