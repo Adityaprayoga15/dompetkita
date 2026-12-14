@@ -12,7 +12,7 @@ var SUPABASE_URL = 'https://uizlmhunpmemsfmsnoqr.supabase.co'; // project Adit (
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpemxtaHVucG1lbXNmbXNub3FyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM3NjEsImV4cCI6MjExMjc3OTc2MX0.X61GIjPRAWdXMlIdYjes9Uk6qm8KTW0otvNLbR81uYI'; // anon key (public, aman di client)
 
 // Jika URL-nya masih placeholder, fitur lisensi akan fallback ke flag lokal pro.js
-var supabase = null;
+var supabaseClient = null;
 var licenseReady = false;
 
 // Inisialisasi klien Supabase saat halaman siap
@@ -27,7 +27,7 @@ function initLicense() {
 
   try {
     // Supabase JS SDK via CDN (sudah ada di index.html sebagai umumnya)
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     licenseReady = true;
     if (typeof console !== 'undefined') console.info('🔑 License server ready — Supabase terhubung');
   } catch (e) {
@@ -40,7 +40,7 @@ function initLicense() {
 // Mengembalikan true kalau valid, setelah itu user dianggap Pro
 async function verifyLicense(key) {
   // Jika server belum ready, fallback ke localStorage saja
-  if (!licenseReady || !supabase) {
+  if (!licenseReady || !supabaseClient) {
     var localPro = localStorage.getItem('dompetkita_pro');
     return localPro === '1';
   }
@@ -49,7 +49,7 @@ async function verifyLicense(key) {
   if (!k) return false;
 
   // Panggil fungsi RPC di Supabase (atomik, 1 kode hanya bisa dipakai sekali)
-  var { data, error } = await supabase.rpc('redeem_license', { p_key: k });
+  var { data, error } = await supabaseClient.rpc('redeem_license', { p_key: k });
 
   if (error) {
     console.warn('License RPC error:', error);
