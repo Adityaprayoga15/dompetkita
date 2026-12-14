@@ -37,6 +37,16 @@
       </div>
 
       <div class="card">
+        <h3>Punya kode lisensi?</h3>
+        <p class="hint">Masukkan kode lisensi DompetKita Pro yang kamu terima setelah membeli. Setiap kode hanya bisa digunakan satu kali.</p>
+        <div class="budget-edit">
+          <input type="text" id="licenseInput" placeholder="Contoh: DK-PRO-XXXX-XXXX" maxlength="40" autocomplete="off">
+          <button class="btn-small solid" id="licenseBtn">Verifikasi</button>
+        </div>
+        <p class="hint" id="licenseMsg" hidden></p>
+      </div>
+
+      <div class="card">
         <h3>Profil & Nama</h3>
         <div class="field">
           <div class="budget-edit">
@@ -208,7 +218,9 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
 <script src="app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="pro.js"></script>
+<script src="license.js"></script>
 <script src="quick.js"></script>
 <script src="bills.js"></script>
 <script src="settings.js"></script>

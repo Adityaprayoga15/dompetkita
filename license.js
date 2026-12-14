@@ -1,0 +1,129 @@
+// license.js - Gerbang Lisensi DompetKita (Supabase)
+// ------------------------------------------------------------
+// CARA KONFIGURASI (baca komentar di bawah):
+// 1. Buat project Gratis di supabase.com (daftar dengan email).
+// 2. Jalankan SQL di file supabase-setup.sql di Supabase Dashboard → SQL Editor
+// 3. Salin project_url dan anon_public_key ke baris CONFIG di bawah ini.
+// 4. Deploy app ke HTTPS (localhost juga bole, asal pakai http://127.0.0.1).
+// ------------------------------------------------------------
+
+// === KONFIGURASI — Isi setelah buat project Supabase ===
+var SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co'; // ganti dengan project URLmu
+var SUPABASE_ANON_KEY = 'YOUR-PUBLIC-Anon-Key';      // ganti dengan anon keymu
+
+// Jika URL-nya masih placeholder, fitur lisensi akan fallback ke flag lokal pro.js
+var supabase = null;
+var licenseReady = false;
+
+// Inisialisasi klien Supabase saat halaman siap
+function initLicense() {
+  // Cek apakah konfigurasi sudah diisi user
+  if (!SUPABASE_URL || SUPABASE_URL === 'https://YOUR-PROJECT.supabase.co') {
+    licenseReady = false;
+    // Fallback: biarkan pro.js toggle saja yang mengontrol flag lokal
+    if (typeof console !== 'undefined') console.info('🔧 License not configured — using localStorage flag only');
+    return;
+  }
+
+  try {
+    // Supabase JS SDK via CDN (sudah ada di index.html sebagai umumnya)
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    licenseReady = true;
+    if (typeof console !== 'undefined') console.info('🔑 License server ready — Supabase terhubung');
+  } catch (e) {
+    console.warn('⚠️ License init failed, fallback ke localStorage', e);
+    licenseReady = false;
+  }
+}
+
+// Verify kode lisensi satu pakai
+// Mengembalikan true kalau valid, setelah itu user dianggap Pro
+async function verifyLicense(key) {
+  // Jika server belum ready, fallback ke localStorage saja
+  if (!licenseReady || !supabase) {
+    var localPro = localStorage.getItem('dompetkita_pro');
+    return localPro === '1';
+  }
+
+  var k = (key || '').trim();
+  if (!k) return false;
+
+  // Panggil fungsi RPC di Supabase (atomik, 1 kode hanya bisa dipakai sekali)
+  var { data, error } = await supabase.rpc('redeem_license', { p_key: k });
+
+  if (error) {
+    console.warn('License RPC error:', error);
+    return false;
+  }
+  if (!data) return false; // kode tidak ada / sudah dipakai
+
+  // Set flag lokal biar UI langsung update
+  localStorage.setItem('dompetkita_pro', '1');
+  if (typeof setPro === 'function') setPro(true);
+  if (typeof toast === 'function') toast('DompetKita Pro aktif via lisensi ✓');
+  return true;
+}
+
+// Batalkan lisensi (hapus flag Pro)
+function revokeLicense() {
+  localStorage.removeItem('dompetkita_pro');
+  if (typeof setPro === 'function') setPro(false);
+  if (typeof toast === 'function') toast('Mode Pro dimatikan');
+}
+
+// Tampilkan pesan status di UI lisensi
+function showLicenseMsg(text, ok) {
+  var msg = document.getElementById('licenseMsg');
+  if (!msg) return;
+  msg.hidden = false;
+  msg.textContent = text;
+  msg.style.color = ok ? 'var(--accent, #4ade80)' : '#f87171';
+}
+
+// Pasang event ke tombol Verifikasi lisensi
+function initLicenseUI() {
+  var btn = document.getElementById('licenseBtn');
+  var input = document.getElementById('licenseInput');
+  if (!btn || !input) return;
+
+  async function doVerify() {
+    var key = input.value.trim();
+    if (!key) { showLicenseMsg('Masukkan kode lisensi dulu, Sayang.', false); return; }
+    btn.disabled = true;
+    btn.textContent = 'Memeriksa...';
+    try {
+      var ok = await verifyLicense(key);
+      if (ok) {
+        showLicenseMsg('✓ Lisensi valid — DompetKita Pro aktif!', true);
+        input.value = '';
+      } else if (!licenseReady) {
+        showLicenseMsg('Server lisensi belum dikonfigurasi. Isi SUPABASE_URL & ANON_KEY di license.js dulu.', false);
+      } else {
+        showLicenseMsg('Kode tidak valid atau sudah pernah dipakai.', false);
+      }
+    } catch (e) {
+      showLicenseMsg('Gagal memeriksa lisensi. Cek koneksi lalu coba lagi.', false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Verifikasi';
+    }
+  }
+
+  btn.addEventListener('click', doVerify);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); doVerify(); }
+  });
+}
+
+// Ekspor ke window agar bisa dipakai dari HTML/inline script
+if (typeof window !== 'undefined') {
+  window.verifyLicense = verifyLicense;
+  window.revokeLicense = revokeLicense;
+  window.initLicense = initLicense;
+  window.initLicenseUI = initLicenseUI;
+  // Auto-init saat halaman muat (akan cek config)
+  document.addEventListener('DOMContentLoaded', function () {
+    initLicense();
+    initLicenseUI();
+  });
+}
