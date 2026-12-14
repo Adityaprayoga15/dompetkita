@@ -192,3 +192,12 @@ input:focus,select:focus{outline:none;border-color:var(--em);box-shadow:0 0 0 3p
 
 .draft-hint{display:block;font-size:.72rem;color:var(--muted);font-style:italic;margin-top:4px}
 .bill-hint{display:block;font-size:.72rem;color:var(--muted);font-style:italic}
+
+/* Gerbang Pro (simulasi) */
+.pro-lock{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--card-2,rgba(255,255,255,.03))}
+.pro-lock p{margin:0;font-size:.85rem;color:var(--muted)}
+.pro-pill{align-self:flex-start;font-size:.68rem;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:999px;background:#f6c453;color:#3a2a00}
+.pro-lock .btn-small{align-self:flex-start}
+.link-btn{background:none;border:none;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
+#quickInput:disabled{opacity:.6;cursor:not-allowed}
+#quickGo:disabled{opacity:.4;cursor:not-allowed}

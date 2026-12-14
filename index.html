@@ -30,6 +30,13 @@
     </div>
     <div class="modal-body">
       <div class="card">
+        <h3>DompetKita Pro</h3>
+        <p class="hint">Fitur Catat cepat lewat teks dan Tagihan rutin khusus Pro. Ini masih simulasi — status disimpan di perangkat ini.</p>
+        <div class="field"><span id="proState" class="hint">Status: Gratis</span></div>
+        <button class="btn-small solid" id="proToggle">Aktifkan Pro</button>
+      </div>
+
+      <div class="card">
         <h3>Profil & Nama</h3>
         <div class="field">
           <div class="budget-edit">
@@ -158,6 +165,7 @@
         <button class="quick-go" id="quickGo" type="button" aria-label="Baca teks">↵</button>
       </div>
       <p class="hint">Tekan Enter. Contoh: <em>gaji 5jt</em>, <em>bensin 30k kemarin</em>, <em>makan siang 35.000 pakai gopay</em>. Pisahkan dengan koma untuk beberapa transaksi sekaligus.</p>
+      <p class="hint" id="quickProNote" hidden>🔒 Fitur Pro. <button type="button" class="link-btn" data-pro-open="1">Aktifkan DompetKita Pro</button></p>
       <div id="quickDrafts"></div>
     </div>
     <div class="card">
@@ -200,6 +208,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
 <script src="app.js"></script>
+<script src="pro.js"></script>
 <script src="quick.js"></script>
 <script src="bills.js"></script>
 <script src="settings.js"></script>

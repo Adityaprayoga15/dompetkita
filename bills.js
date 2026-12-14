@@ -175,6 +175,10 @@ function BP_SaveBills() {
    Return true jika aturan baru ditambahkan, false jika duplikat. */
 function BP_AddBillFromDraft(d) {
   if (!d || !d.recurring) return false;
+  if (!window.isPro || !window.isPro()) {
+    if (typeof toast === 'function') toast('Tagihan rutin khusus DompetKita Pro');
+    return false;
+  }
   var name = String(d.desc || '').toLowerCase();
   var dup = bpBills.filter(function (b) {
     return b.active && String(b.desc || '').toLowerCase() === name && b.amount === d.amount;
@@ -215,6 +219,7 @@ function BP_FreqLabel(b) {
 function BP_RenderBills() {
   var box = document.getElementById('billsBox');
   if (!box) return;
+  if (!window.isPro || !window.isPro()) { box.innerHTML = '<div class="card bills-section"><h2>📅 Tagihan Rutin</h2>' + '<div class="pro-lock"><span class="pro-pill">🔒 PRO</span><p><strong>Tagihan Rutin</strong> khusus pengguna DompetKita Pro.<button type="button" class="btn-small solid" data-pro-open="1">Lihat DompetKita Pro</button></p></div>' + '</div>'; return; }
   if (!bpBills.length) { box.innerHTML = ''; return; }
   var rows = bpBills.map(function (b) {
     if (!b.active) return '';
@@ -234,6 +239,10 @@ function BP_RenderBills() {
 function BP_PayBill(id) {
   var b = bpBills.filter(function (x) { return x.id === id; })[0];
   if (!b) return;
+  if (!window.isPro || !window.isPro()) {
+    if (typeof toast === 'function') toast('Tagihan rutin khusus DompetKita Pro');
+    return;
+  }
   var tx = { id: Date.now() + Math.floor(Math.random() * 1000), type: 'expense', amount: b.amount, wallet: b.wallet, category: b.category, desc: b.desc, date: BP_DateStr(new Date()) };
   if (typeof transactions !== 'undefined') {
     transactions = [tx].concat(transactions);

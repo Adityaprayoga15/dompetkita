@@ -372,6 +372,12 @@ function qpInit() {
   });
 
   function qpSubmit() {
+    if (!window.isPro || !window.isPro()) {
+      if (!window.isPro) toast("Fitur Cek Baru belum tersedia — memuat pro.js");
+      else toast("Catat cepat dan Tagihan rutin khusus DompetKita Pro");
+      if (document.getElementById('settingsModal')) document.getElementById("settingsModal").classList.add("show");
+      return;
+    }
     var text = input.value.trim();
     if (!text) return;
     /* Cek tagihan rutin dulu: ada "tiap"/"setiap" + nominal → parser bills */
