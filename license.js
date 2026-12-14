@@ -38,7 +38,7 @@ function initLicense() {
 
 // Verify kode lisensi satu pakai
 // Mengembalikan true kalau valid, setelah itu user dianggap Pro
-async function verifyLicense(key, email) {
+async function verifyLicense(key) {
   // Jika server belum ready, fallback ke localStorage saja
   if (!licenseReady || !supabaseClient) {
     var localPro = localStorage.getItem('dompetkita_pro');
@@ -46,12 +46,10 @@ async function verifyLicense(key, email) {
   }
 
   var k = (key || '').trim();
-  var e = (email || '').trim();
   if (!k) return false;
 
   // Panggil fungsi RPC di Supabase (atomik, 1 kode hanya bisa dipakai sekali)
-  // Email ikut disimpan supaya admin tahu siapa yang memakai kode.
-  var { data, error } = await supabaseClient.rpc('redeem_license', { p_key: k, p_email: e });
+  var { data, error } = await supabaseClient.rpc('redeem_license', { p_key: k, p_email: '' });
 
   if (error) {
     console.warn('License RPC error:', error);
@@ -86,23 +84,18 @@ function showLicenseMsg(text, ok) {
 function initLicenseUI() {
   var btn = document.getElementById('licenseBtn');
   var input = document.getElementById('licenseInput');
-  var emailInput = document.getElementById('licenseEmail');
   if (!btn || !input) return;
 
   async function doVerify() {
     var key = input.value.trim();
-    var email = emailInput ? emailInput.value.trim() : '';
     if (!key) { showLicenseMsg('Masukkan kode lisensi dulu, Sayang.', false); return; }
-    // Email opsional — kalau diisi, validasi formatnya
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showLicenseMsg('Format email belum benar. Contoh: nama@email.com', false); return; }
     btn.disabled = true;
     btn.textContent = 'Memeriksa...';
     try {
-      var ok = await verifyLicense(key, email);
+      var ok = await verifyLicense(key);
       if (ok) {
         showLicenseMsg('✓ Lisensi valid — DompetKita Pro aktif!', true);
         input.value = '';
-        if (emailInput) emailInput.value = '';
       } else if (!licenseReady) {
         showLicenseMsg('Server lisensi belum dikonfigurasi. Isi SUPABASE_URL & ANON_KEY di license.js dulu.', false);
       } else {
@@ -118,9 +111,6 @@ function initLicenseUI() {
 
   btn.addEventListener('click', doVerify);
   input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); doVerify(); }
-  });
-  if (emailInput) emailInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); doVerify(); }
   });
 }
