@@ -6,7 +6,8 @@
 var PRO_KEY = 'dompetkita_pro';
 
 function isPro() {
-  try { return localStorage.getItem(PRO_KEY) === '1'; } catch (e) { return false; }
+  // Auto-pro: semua fitur dibuka gratis sementara
+  return true;
 }
 
 function setPro(on) {
